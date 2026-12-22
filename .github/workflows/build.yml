@@ -29,6 +29,7 @@ jobs:
           which xcodegen || brew install xcodegen
           xcodebuild -version
           xcodegen generate
+          xcrun metal --version || xcodebuild -downloadComponent MetalToolchain
       - name: Build
         run: |
           set -o pipefail
