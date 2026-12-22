@@ -10,7 +10,7 @@ print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].sta
 xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b >/dev/null
 xcrun simctl install "$ID" build-sim/Build/Products/Debug-iphonesimulator/Rivers.app
 mkdir -p shots
-shot() { xcrun simctl terminate "$ID" com.camren.rivers 2>/dev/null || true; xcrun simctl launch "$ID" com.camren.rivers -demo "$2" >/dev/null; sleep "$3"; xcrun simctl io "$ID" screenshot "shots/$1.png" >/dev/null; }
+shot() { xcrun simctl terminate "$ID" com.camren.rivers 2>/dev/null || true; xcrun simctl launch "$ID" com.camren.rivers -demo "$2" >/dev/null; sleep "$3"; xcrun simctl io "$ID" screenshot "shots/$1.png" >/dev/null 2>&1; L=$(xcrun simctl spawn "$ID" launchctl list); if [[ "$L" == *com.camren.rivers* ]]; then echo "RUNNING $1"; else echo "NOT RUNNING $1"; ls -t ~/Library/Logs/DiagnosticReports/Rivers* 2>/dev/null | head -2; fi; }
 shot 0-warm title 25
 RUNNING=$(xcrun simctl spawn "$ID" launchctl list)
 if [[ "$RUNNING" != *com.camren.rivers* ]]; then
@@ -27,10 +27,12 @@ for f in sorted(glob.glob(os.path.expanduser('~/Library/Logs/DiagnosticReports/R
 PY
   exit 1
 fi
+W=0; [ "$(uname -m)" = x86_64 ] && W=22 # the older Macs are much slower
+shot 2-home home $((10+W))
+shot 4-ride ride $((10+W))
+shot 8-temple temple $((12+W))
+shot 3-world world $((12+W))
+shot 5-cave cave $((12+W))
+shot 6-night night $((12+W))
+shot 7-map map $((12+W))
 shot 1-title title 8
-shot 2-home home 10
-shot 3-world world 12
-shot 4-ride ride 10
-shot 5-cave cave 12
-shot 6-night night 12
-shot 7-map map 12

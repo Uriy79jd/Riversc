@@ -21,7 +21,7 @@ permissions: { contents: write }
 jobs:
   ipa:
     runs-on: ${{ inputs.runner || 'macos-26' }}
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - name: Generate the project
@@ -49,7 +49,7 @@ jobs:
           gh release upload latest Rivers.ipa --clobber
       - name: Screenshots
         if: ${{ inputs.screenshots }}
-        timeout-minutes: 14
+        timeout-minutes: 26
         run: |
           bash Support/screenshots.sh
           cd shots
