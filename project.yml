@@ -1,0 +1,61 @@
+name: Rivers
+options:
+  bundleIdPrefix: com.camren
+  deploymentTarget: { iOS: "18.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    CLANG_CXX_LANGUAGE_STANDARD: c++20
+    CLANG_CXX_LIBRARY: libc++
+    CLANG_ENABLE_OBJC_ARC: YES
+    CLANG_ENABLE_MODULES: YES
+    GCC_OPTIMIZATION_LEVEL: "2"
+    MTL_FAST_MATH: YES
+    MARKETING_VERSION: "2.1"
+    CURRENT_PROJECT_VERSION: "3"
+    TARGETED_DEVICE_FAMILY: "1,2"
+targets:
+  Rivers:
+    type: application
+    platform: iOS
+    sources:
+      - { path: engine, excludes: ["gfx_gl.cpp", "shaders/gl_shaders.h", "shaders/rivers.shader"] }
+      - game
+      - platform/ios
+      - { path: data/rivers.pak, buildPhase: resources }
+    dependencies:
+      - sdk: Foundation.framework
+      - sdk: UIKit.framework
+      - sdk: CoreGraphics.framework
+      - sdk: QuartzCore.framework
+      - sdk: Metal.framework
+      - sdk: AVFoundation.framework
+      - sdk: AVFAudio.framework
+      - sdk: CoreAudio.framework
+      - sdk: GameController.framework
+      - sdk: CoreHaptics.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.camren.rivers
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Support/Rivers-Info.plist
+      properties:
+        CFBundleDisplayName: Rivers
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Night }
+        UIApplicationSceneManifest: { UIApplicationSupportsMultipleScenes: false }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIRequiresFullScreen: true
+        UIUserInterfaceStyle: Dark
+        UIStatusBarHidden: true
+        GCSupportsControllerUserInteraction: true
+        GCSupportedGameControllers: [{ ProfileName: ExtendedGamepad }]
+        LSApplicationCategoryType: public.app-category.adventure-games
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  Rivers:
+    build: { targets: { Rivers: all } }
+    run: { config: Debug }

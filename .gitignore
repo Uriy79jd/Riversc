@@ -1,0 +1,8 @@
+*.xcodeproj
+build/
+build-sim/
+shots/
+Payload/
+*.ipa
+__pycache__/
+Support/Rivers-Info.plist

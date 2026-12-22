@@ -1,0 +1,54 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+    inputs:
+      screenshots:
+        description: Also take simulator screenshots
+        type: boolean
+        default: false
+
+concurrency: { group: build, cancel-in-progress: true }
+permissions: { contents: write }
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate the project
+        run: |
+          which xcodegen || brew install xcodegen
+          xcodebuild -version
+          xcodegen generate
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -project Rivers.xcodeproj -scheme Rivers -configuration Release -sdk iphoneos \
+            -derivedDataPath build -IDEBuildingContinueBuildingAfterErrors=YES CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build 2>&1 | tee build.log | grep -E "error:|BUILD" || { grep -E "error" build.log | head -60; exit 1; }
+      - name: Package
+        run: |
+          APP=build/Build/Products/Release-iphoneos/Rivers.app
+          codesign -f -s - "$APP"
+          mkdir Payload && cp -R "$APP" Payload/
+          zip -qry Rivers.ipa Payload && ls -la Rivers.ipa
+      - uses: actions/upload-artifact@v4
+        with: { name: Rivers-ipa, path: Rivers.ipa }
+      - name: Release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Rivers, latest build" --notes "Download Rivers.ipa below."
+          gh release upload latest Rivers.ipa --clobber
+      - name: Screenshots
+        if: ${{ inputs.screenshots }}
+        timeout-minutes: 14
+        run: |
+          bash Support/screenshots.sh
+          cd shots
+          git init -q -b screenshots && git add .
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Screenshots of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" screenshots
