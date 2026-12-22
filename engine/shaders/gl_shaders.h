@@ -55,8 +55,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uIn DU.x
 layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;layout(location=3)in vec4 aM;layout(location=4)in vec4 iR0;layout(location=5)in vec4 iR1;layout(location=6)in vec4 iR2;layout(location=7)in vec3 iT;layout(location=8)in float iId;
 out vec3 vP;out vec3 vN;out vec3 vL;out vec4 vC;out float vM;flat out float vId;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 void vmain(){vec3 sP=aP;if(iId>3.5){float k=length(vec3(iR0.x,iR1.x,iR2.x)),D=9.+k*92.;sP*=smoothstep(D,D*.72,distance(vec2(iR0.w,iR2.w),uEye.xz));}vec4 w=vec4(dot(iR0,vec4(sP,1.)),dot(iR1,vec4(sP,1.)),dot(iR2,vec4(sP,1.)),1.);float gu=0.;if(aM.x>10.5&&aM.x<15.5){ // everything the wind can move: grass, trees and cloth share the same gusts, so you can watch one cross a field
   vec2 W=uWindV.xy;float st=uWindV.z,ph=w.x*1.7+w.z*1.3;gu=smoothstep(.42,.80,vn(w.xz*.045-W*uTime*.62)*.75+vn(w.xz*.15-W*uTime*1.1)*.25)*(.45+st);
   if(aM.x<11.5){float k=aP.y*aP.y,fl=sin(uTime*4.1+ph)+.5*sin(uTime*7.3+ph*2.1);w.xz+=W*k*(.10+st*.18+gu*.75)+vec2(-W.y,W.x)*k*fl*(.035+.10*gu);w.y-=k*gu*.20;vec2 d=w.xz-uWho.xz;float q=length(d),pu=smoothstep(uWho.w,.05,q)*step(abs(w.y-uWho.y),1.5);w.xz+=d/max(q,.05)*pu*aP.y*.60;w.y-=pu*aP.y*.42;}
@@ -401,8 +403,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uWho F.who
 #define uIn DU.x
 in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vC;in float vM;flat in float vId;layout(location=0)out vec4 oC;layout(location=1)out vec4 oN;uniform sampler2D uTex;uniform sampler2D uSh;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float shadow(vec3 p){vec4 s=uSVP*vec4(p,1.);vec3 c=s.xyz*.5+.5;if(ANYLT(c,vec3(.01))||ANYLT(vec3(.99),c))return uIn>.5||(uIn<0.&&uInD>.5)?0.:1.;
  // compared by hand: hardware comparison is missing on some phones and simulators
@@ -529,8 +533,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uIn DU.x
 #define CUT
 in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vC;in float vM;flat in float vId;layout(location=0)out vec4 oC;layout(location=1)out vec4 oN;uniform sampler2D uTex;uniform sampler2D uSh;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 bool cutAway(vec3 p){for(int i=0;i<uCN;i++){vec3 A=F.cutA[i].xyz,ba=F.cutB[i].xyz-A;float t=dot(p-A,ba)/dot(ba,ba);if(t<0.||t>1.)continue;if(length(p-A-ba*t)<F.cutA[i].w)return true;}return false;}
 float shadow(vec3 p){vec4 s=uSVP*vec4(p,1.);vec3 c=s.xyz*.5+.5;if(ANYLT(c,vec3(.01))||ANYLT(vec3(.99),c))return uIn>.5||(uIn<0.&&uInD>.5)?0.:1.;
  // compared by hand: hardware comparison is missing on some phones and simulators
@@ -656,8 +662,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uWho F.who
 #define uIn DU.x
 in vec3 vP;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 void main_(){
 #ifdef CUT
@@ -721,8 +729,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uIn DU.x
 #define CUT
 in vec3 vP;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 bool cutAway(vec3 p){for(int i=0;i<uCN;i++){vec3 A=F.cutA[i].xyz,ba=F.cutB[i].xyz-A;float t=dot(p-A,ba)/dot(ba,ba);if(t<0.||t>1.)continue;if(length(p-A-ba*t)<F.cutA[i].w)return true;}return false;}
 void main_(){
 #ifdef CUT
@@ -787,8 +797,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 in vec2 u;layout(location=0)out vec4 oC;layout(location=1)out vec4 oN;
 #undef uSun
 #define uSun F.sunD.xyz
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 vec2 disc(vec3 d,vec3 m,float r,OUT(float) a){a=acos(clamp(dot(d,m),-1.,1.))/r;vec3 x=normalize(cross(m,vec3(0,1,0))),y=cross(x,m);return vec2(dot(d,x),dot(d,y))/r;}
 void moon(INOUT(vec3) c,vec3 d,vec3 m,float r,vec3 col){float a;vec2 q=disc(d,m,r,a);if(a>1.05)return;float z=sqrt(max(0.,1.-dot(q,q)));vec3 n=vec3(q,z);float l=dot(n,normalize(vec3(-.62,.45,.55)));
@@ -869,8 +881,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 in vec3 vP;in vec3 vC;layout(location=0)out vec4 oC;uniform sampler2D uZ;
 #undef uFogK
 #define uFogK mix(F.fog.w,F.fogI.w,uIn)
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float lin(float z){z=z*2.-1.;return 2.*uFar*uNear/(uFar+uNear-z*(uFar-uNear));}
 float hgt(vec2 p){float t=uTime;return vn(p*.55+vec2(t*.32,t*.18))*.55+vn(p*1.3-vec2(t*.42,-t*.30))*.3+vn(p*3.1+vec2(t*.7,-t*.5))*.15;}
@@ -943,8 +957,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uWho F.who
 #define uIn DU.x
 in vec3 vP;in vec3 vN;in vec3 vL;in vec4 vC;in float vM;in vec2 vA;layout(location=0)out vec4 oC;uniform sampler2D uZ;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 // See-through things with no ink round them: dust, whirling sand, wind and shafts of light
 float lin(float z){z=z*2.-1.;return 2.*uFar*uNear/(uFar+uNear-z*(uFar-uNear));}
@@ -1011,8 +1027,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uWho F.who
 #define uIn DU.x
 in vec2 u;layout(location=0)out vec4 oC;uniform sampler2D uC;uniform sampler2D uN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 void main_(){if(DU.x>.5){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec2 q=u+(vec2(float(i&1),float(i>>1))-.5)*DU.yz;s+=vec4(TEX(uC,q).rgb*TEX(uN,q).a,1.);}oC=s*.25;return;}
  vec3 c=TEX(uC,u).rgb*.227;vec4 w=vec4(.194,.121,.054,.016);for(int i=0;i<4;i++){vec2 q=DU.yz*(float(i)+1.)*1.35;c+=(TEX(uC,u+q).rgb+TEX(uC,u-q).rgb)*w[i];}oC=vec4(c,1.);}
@@ -1074,8 +1092,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 in vec2 u;layout(location=0)out vec4 oC;uniform sampler2D uC;uniform sampler2D uN;uniform sampler2D uB;uniform sampler2D uZ;
 #undef uFogK
 #define uFogK uFogB
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float iz(ivec2 p){float z=ZFETCH(uZ,p,0)*2.-1.;return (uFar+uNear-z*(uFar-uNear))/(2.*uFar*uNear);} // 1/distance: straight across flat planes
 void main_(){vec2 px=uPx/uR;vec2 g=u*uR/uPx;
@@ -1156,8 +1176,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uWho F.who
 #define uIn DU.x
 in vec2 u;layout(location=0)out vec4 oC;uniform sampler2D uC;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 // Smooths every stair-stepped edge along its own direction (after Timothy Lottes' FXAA)
 void main_(){vec2 e=1./uR;const vec3 K=vec3(.299,.587,.114);vec3 m=TEX(uC,u).rgb;float a=dot(TEX(uC,u-e).rgb,K),b=dot(TEX(uC,u+vec2(e.x,-e.y)).rgb,K),c=dot(TEX(uC,u+vec2(-e.x,e.y)).rgb,K),d=dot(TEX(uC,u+e).rgb,K),l=dot(m,K);
@@ -1219,8 +1241,10 @@ layout(std140) uniform FrameBlock{mat4 vp,view,svp,ivp;vec4 eye, sun, sunC, sunD
 #define uWho F.who
 #define uIn DU.x
 in vec2 u;in vec4 vC;in vec4 vPr;in vec4 vK;layout(location=0)out vec4 oC;uniform sampler2D uTex;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float med(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,vec2(0.)))-r;}
 void main_(){vec4 c=vC;if(vK.x<.5){float d=med(u,vPr.xy,vPr.z);float a=smoothstep(.75,-.75,d);if(vPr.w>0.){a*=smoothstep(-vPr.w-.75,-vPr.w+.75,d);}oC=vec4(c.rgb,c.a*a);}

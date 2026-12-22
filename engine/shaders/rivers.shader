@@ -1,6 +1,8 @@
 //@common
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 //@cutfn
 bool cutAway(vec3 p){for(int i=0;i<uCN;i++){vec3 A=F.cutA[i].xyz,ba=F.cutB[i].xyz-A;float t=dot(p-A,ba)/dot(ba,ba);if(t<0.||t>1.)continue;if(length(p-A-ba*t)<F.cutA[i].w)return true;}return false;}
 //@vs main

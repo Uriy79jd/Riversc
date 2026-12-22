@@ -28,16 +28,15 @@ PY
   exit 1
 fi
 W=0; [ "$(uname -m)" = x86_64 ] && W=22 # the older Macs are much slower
-shot 02-home home $((10+W))
-shot 03-fight fight $((9+W))
-shot 04-sea sea $((12+W))
+shot 02-snow snow $((12+W))
+shot 03-sea sea $((12+W))
+shot 04-village village $((12+W))
+shot 05-fight fight $((9+W))
+shot 06-train train $((12+W))
 if [ -n "$ALL_SHOTS" ]; then
-  shot 05-world world $((12+W))
-  shot 06-village village $((12+W))
-  shot 07-boss boss $((9+W))
-  shot 08-temple temple $((9+W))
-  shot 09-train train $((12+W))
-  shot 10-snow snow $((12+W))
+  shot 07-world world $((12+W))
+  shot 08-boss boss $((9+W))
+  shot 09-temple temple $((9+W))
   shot 11-isle isle $((12+W))
   shot 12-night night $((12+W))
   shot 13-map map $((12+W))

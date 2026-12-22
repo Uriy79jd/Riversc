@@ -1,7 +1,9 @@
 // made by tools/shaders.py from rivers.shader
 #include <metal_stdlib>
 using namespace metal;
-typedef float2 vec2;typedef float3 vec3;typedef float4 vec4;typedef int2 ivec2;typedef float4x4 mat4;
+typedef float2 vec2;typedef float3 vec3;typedef float4 vec4;typedef int2 ivec2;typedef uint2 uvec2;
+#define floatBitsToUint(x) as_type<uint2>(x)
+typedef float4x4 mat4;
 struct FrameU{float4x4 vp,view,svp,ivp;float4 eye, sun, sunC, sunD, shade, fog, ink, top, mid, shadeI, fogI, pulse, bend, res, misc, iris, flags, wind, who;float4 lp[10];float4 lc[10];float4 cutA[8];float4 cutB[8];float4 tunA[3];float4 tunB[3];};
 struct Vtx{packed_float3 p;packed_char4 n;packed_uchar4 c;packed_uchar4 m;};struct Inst{float4 r0,r1,r2;packed_uchar4 t;float id;float2 pad;};struct UIVtx{packed_float2 p;packed_float2 u;packed_float4 pr;packed_uchar4 c;packed_uchar4 k;};
 constexpr sampler SMP(filter::linear,mip_filter::linear,address::clamp_to_edge);constexpr sampler SMN(filter::nearest,address::clamp_to_edge);
@@ -61,8 +63,10 @@ struct V_air{float4 POS [[position]];float3 vP;float3 vN;float3 vL;float4 vC;flo
 struct V_ui{float4 POS [[position]];float2 u;float4 vC;float4 vPr;float4 vK;};
 struct V_quad{float4 POS [[position]];float2 u;};
 struct SV_main{constant FrameU& F;float3 aP,aN;float4 aC,aM;float4 iR0,iR1,iR2;float3 iT;float iId;float4 POS;float3 vP;float3 vN;float3 vL;float4 vC;float vM;float vId;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 void vmain(){vec3 sP=aP;if(iId>3.5){float k=length(vec3(iR0.x,iR1.x,iR2.x)),D=9.+k*92.;sP*=smoothstep(D,D*.72,distance(vec2(iR0.w,iR2.w),uEye.xz));}vec4 w=vec4(dot(iR0,vec4(sP,1.)),dot(iR1,vec4(sP,1.)),dot(iR2,vec4(sP,1.)),1.);float gu=0.;if(aM.x>10.5&&aM.x<15.5){ // everything the wind can move: grass, trees and cloth share the same gusts, so you can watch one cross a field
   vec2 W=uWindV.xy;float st=uWindV.z,ph=w.x*1.7+w.z*1.3;gu=smoothstep(.42,.80,vn(w.xz*.045-W*uTime*.62)*.75+vn(w.xz*.15-W*uTime*1.1)*.25)*(.45+st);
   if(aM.x<11.5){float k=aP.y*aP.y,fl=sin(uTime*4.1+ph)+.5*sin(uTime*7.3+ph*2.1);w.xz+=W*k*(.10+st*.18+gu*.75)+vec2(-W.y,W.x)*k*fl*(.035+.10*gu);w.y-=k*gu*.20;vec2 d=w.xz-uWho.xz;float q=length(d),pu=smoothstep(uWho.w,.05,q)*step(abs(w.y-uWho.y),1.5);w.xz+=d/max(q,.05)*pu*aP.y*.60;w.y-=pu*aP.y*.42;}
@@ -91,8 +95,10 @@ vertex V_quad vs_quad(uint i [[vertex_id]]){V_quad o;o.u=float2(float(i&1),float
 vertex V_quad vs_quad_screen(uint i [[vertex_id]]){V_quad o;o.u=float2(float(i&1),float(i>>1))*2.;float2 p=o.u*2.-1.;o.POS=float4(p.x,p.y,.99999,1.);return o;}
 vertex V_ui vs_ui(uint i [[vertex_id]],constant float4& DU [[buffer(1)]],const device UIVtx* vb [[buffer(2)]]){UIVtx v=vb[i];V_ui o;o.u=v.u;o.vC=float4(uchar4(v.c))/255.;o.vPr=v.pr;o.vK=float4(uchar4(v.k));o.POS=float4(v.p[0]/DU.x*2.-1.,1.-v.p[1]/DU.y*2.,0.,1.);return o;}
 struct SF_main{constant FrameU& F;float4 DU;texture2d<float> uTex;depth2d<float> uSh;float4 FRAGPOS;float3 vP;float3 vN;float3 vL;float4 vC;float vM;float vId;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float shadow(vec3 p){vec4 s=uSVP*vec4(p,1.);vec3 c=s.xyz*.5+.5;if(ANYLT(c,vec3(.01))||ANYLT(vec3(.99),c))return uIn>.5||(uIn<0.&&uInD>.5)?0.:1.;
  // compared by hand: hardware comparison is missing on some phones and simulators
@@ -167,8 +173,10 @@ struct O_main{float4 c [[color(0)]];float4 n [[color(1)]];};
 fragment O_main fs_main(V_main in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]],texture2d<float> uTex [[texture(0)]],depth2d<float> uSh [[texture(1)]]){SF_main s{F,DU,uTex,uSh,in.POS,in.vP,in.vN,in.vL,in.vC,in.vM,in.vId,float4(0),float4(0)};s.main_();return {s.oC,s.oN};}
 #define CUT
 struct SF_main_cut{constant FrameU& F;float4 DU;texture2d<float> uTex;depth2d<float> uSh;float4 FRAGPOS;float3 vP;float3 vN;float3 vL;float4 vC;float vM;float vId;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 bool cutAway(vec3 p){for(int i=0;i<uCN;i++){vec3 A=F.cutA[i].xyz,ba=F.cutB[i].xyz-A;float t=dot(p-A,ba)/dot(ba,ba);if(t<0.||t>1.)continue;if(length(p-A-ba*t)<F.cutA[i].w)return true;}return false;}
 float shadow(vec3 p){vec4 s=uSVP*vec4(p,1.);vec3 c=s.xyz*.5+.5;if(ANYLT(c,vec3(.01))||ANYLT(vec3(.99),c))return uIn>.5||(uIn<0.&&uInD>.5)?0.:1.;
  // compared by hand: hardware comparison is missing on some phones and simulators
@@ -243,8 +251,10 @@ void main_(){
 struct O_main_cut{float4 c [[color(0)]];float4 n [[color(1)]];};
 fragment O_main_cut fs_main_cut(V_main in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]],texture2d<float> uTex [[texture(0)]],depth2d<float> uSh [[texture(1)]]){SF_main_cut s{F,DU,uTex,uSh,in.POS,in.vP,in.vN,in.vL,in.vC,in.vM,in.vId,float4(0),float4(0)};s.main_();return {s.oC,s.oN};}
 struct SF_shadow{constant FrameU& F;float4 DU;float4 FRAGPOS;float3 vP;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 void main_(){
 #ifdef CUT
@@ -255,8 +265,10 @@ void main_(){
 fragment void fs_shadow(V_shadow in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]]){SF_shadow s{F,DU,in.POS,in.vP,float4(0),float4(0)};s.main_();}
 #define CUT
 struct SF_shadow_cut{constant FrameU& F;float4 DU;float4 FRAGPOS;float3 vP;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 bool cutAway(vec3 p){for(int i=0;i<uCN;i++){vec3 A=F.cutA[i].xyz,ba=F.cutB[i].xyz-A;float t=dot(p-A,ba)/dot(ba,ba);if(t<0.||t>1.)continue;if(length(p-A-ba*t)<F.cutA[i].w)return true;}return false;}
 void main_(){
 #ifdef CUT
@@ -269,8 +281,10 @@ fragment void fs_shadow_cut(V_shadow in [[stage_in]],constant FrameU& F [[buffer
 #undef uSun
 #define uSun F.sunD.xyz
 struct SF_sky{constant FrameU& F;float4 DU;float4 FRAGPOS;float2 u;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 vec2 disc(vec3 d,vec3 m,float r,OUT(float) a){a=acos(clamp(dot(d,m),-1.,1.))/r;vec3 x=normalize(cross(m,vec3(0,1,0))),y=cross(x,m);return vec2(dot(d,x),dot(d,y))/r;}
 void moon(INOUT(vec3) c,vec3 d,vec3 m,float r,vec3 col){float a;vec2 q=disc(d,m,r,a);if(a>1.05)return;float z=sqrt(max(0.,1.-dot(q,q)));vec3 n=vec3(q,z);float l=dot(n,normalize(vec3(-.62,.45,.55)));
@@ -301,8 +315,10 @@ fragment O_sky fs_sky(V_quad in [[stage_in]],constant FrameU& F [[buffer(0)]],co
 #undef uFogK
 #define uFogK mix(F.fog.w,F.fogI.w,uIn)
 struct SF_water{constant FrameU& F;float4 DU;depth2d<float> uZ;float4 FRAGPOS;float3 vP;float3 vC;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float lin(float z){z=z*2.-1.;return 2.*uFar*uNear/(uFar+uNear-z*(uFar-uNear));}
 float hgt(vec2 p){float t=uTime;return vn(p*.55+vec2(t*.32,t*.18))*.55+vn(p*1.3-vec2(t*.42,-t*.30))*.3+vn(p*3.1+vec2(t*.7,-t*.5))*.15;}
@@ -324,8 +340,10 @@ void main_(){vec2 uv=FRAGPOS.xy/uR;float zs=ZTEX(uZ,uv);if(zs<FRAGPOS.z)DISCARD;
 #define uFogK F.fog.w
 fragment float4 fs_water(V_water in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]],depth2d<float> uZ [[texture(0)]]){SF_water s{F,DU,uZ,in.POS,in.vP,in.vC,float4(0),float4(0)};s.main_();return s.oC;}
 struct SF_air{constant FrameU& F;float4 DU;depth2d<float> uZ;float4 FRAGPOS;float3 vP;float3 vN;float3 vL;float4 vC;float vM;float2 vA;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 // See-through things with no ink round them: dust, whirling sand, wind and shafts of light
 float lin(float z){z=z*2.-1.;return 2.*uFar*uNear/(uFar+uNear-z*(uFar-uNear));}
@@ -339,8 +357,10 @@ void main_(){vec2 uv=FRAGPOS.xy/uR;float zs=ZTEX(uZ,uv);if(zs<FRAGPOS.z)DISCARD;
  float fg=1.-exp(-pow(d*mix(uFogK,uFogKI,uIn),1.5));c=mix(c,mix(uFog,uFogI,uIn),fg);oC=vec4(c,clamp(a*(1.-fg*.7),0.,1.));}};
 fragment float4 fs_air(V_air in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]],depth2d<float> uZ [[texture(0)]]){SF_air s{F,DU,uZ,in.POS,in.vP,in.vN,in.vL,in.vC,in.vM,in.vA,float4(0),float4(0)};s.main_();return s.oC;}
 struct SF_blur{constant FrameU& F;float4 DU;texture2d<float> uC;texture2d<float> uN;float4 FRAGPOS;float2 u;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 void main_(){if(DU.x>.5){vec4 s=vec4(0.);for(int i=0;i<4;i++){vec2 q=u+(vec2(float(i&1),float(i>>1))-.5)*DU.yz;s+=vec4(TEX(uC,q).rgb*TEX(uN,q).a,1.);}oC=s*.25;return;}
  vec3 c=TEX(uC,u).rgb*.227;vec4 w=vec4(.194,.121,.054,.016);for(int i=0;i<4;i++){vec2 q=DU.yz*(float(i)+1.)*1.35;c+=(TEX(uC,u+q).rgb+TEX(uC,u-q).rgb)*w[i];}oC=vec4(c,1.);}
@@ -349,8 +369,10 @@ fragment float4 fs_blur(V_quad in [[stage_in]],constant FrameU& F [[buffer(0)]],
 #undef uFogK
 #define uFogK uFogB
 struct SF_post{constant FrameU& F;float4 DU;texture2d<float> uC;texture2d<float> uN;texture2d<float> uB;depth2d<float> uZ;float4 FRAGPOS;float2 u;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float iz(ivec2 p){float z=ZFETCH(uZ,p,0)*2.-1.;return (uFar+uNear-z*(uFar-uNear))/(2.*uFar*uNear);} // 1/distance: straight across flat planes
 void main_(){vec2 px=uPx/uR;vec2 g=u*uR/uPx;
@@ -380,8 +402,10 @@ void main_(){vec2 px=uPx/uR;vec2 g=u*uR/uPx;
 #define uFogK F.fog.w
 fragment float4 fs_post(V_quad in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]],texture2d<float> uC [[texture(0)]],texture2d<float> uN [[texture(1)]],texture2d<float> uB [[texture(2)]],depth2d<float> uZ [[texture(3)]]){SF_post s{F,DU,uC,uN,uB,uZ,in.POS,in.u,float4(0),float4(0)};s.main_();return s.oC;}
 struct SF_final{constant FrameU& F;float4 DU;texture2d<float> uC;float4 FRAGPOS;float2 u;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 // Smooths every stair-stepped edge along its own direction (after Timothy Lottes' FXAA)
 void main_(){vec2 e=1./uR;const vec3 K=vec3(.299,.587,.114);vec3 m=TEX(uC,u).rgb;float a=dot(TEX(uC,u-e).rgb,K),b=dot(TEX(uC,u+vec2(e.x,-e.y)).rgb,K),c=dot(TEX(uC,u+vec2(-e.x,e.y)).rgb,K),d=dot(TEX(uC,u+e).rgb,K),l=dot(m,K);
@@ -390,8 +414,10 @@ void main_(){vec2 e=1./uR;const vec3 K=vec3(.299,.587,.114);vec3 m=TEX(uC,u).rgb
  vec3 A=.5*(TEX(uC,u-q/6.).rgb+TEX(uC,u+q/6.).rgb);vec3 B=A*.5+.25*(TEX(uC,u-q*.5).rgb+TEX(uC,u+q*.5).rgb);float lb=dot(B,K);oC=vec4(lb<lo||lb>hi?A:B,1.);}};
 fragment float4 fs_final(V_quad in [[stage_in]],constant FrameU& F [[buffer(0)]],constant float4& DU [[buffer(1)]],texture2d<float> uC [[texture(0)]]){SF_final s{F,DU,uC,in.POS,in.u,float4(0),float4(0)};s.main_();return s.oC;}
 struct SF_ui{constant FrameU& F;float4 DU;texture2d<float> uTex;float4 FRAGPOS;float2 u;float4 vC;float4 vPr;float4 vK;float4 oC,oN;
-float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+// whole-number arithmetic, so that both sides of every cell agree exactly on every graphics chip, however far from home
+float hu(uvec2 q){uint h=(q.x*1597334677u)^(q.y*3812015801u);h^=h>>15;h*=2246822519u;h^=h>>13;h*=3266489917u;h^=h>>16;return float(h>>8)*(1./16777216.);}
+float h21(vec2 p){return hu(floatBitsToUint(p));}
+float vn(vec2 p){vec2 b=floor(p),f=p-b;ivec2 i=ivec2(b);f=f*f*(3.-2.*f);return mix(mix(hu(uvec2(i)),hu(uvec2(i+ivec2(1,0))),f.x),mix(hu(uvec2(i+ivec2(0,1))),hu(uvec2(i+ivec2(1,1))),f.x),f.y);}
 
 float med(vec2 p,vec2 b,float r){vec2 q=abs(p)-b+r;return min(max(q.x,q.y),0.)+length(max(q,vec2(0.)))-r;}
 void main_(){vec4 c=vC;if(vK.x<.5){float d=med(u,vPr.xy,vPr.z);float a=smoothstep(.75,-.75,d);if(vPr.w>0.){a*=smoothstep(-vPr.w-.75,-vPr.w+.75,d);}oC=vec4(c.rgb,c.a*a);}
