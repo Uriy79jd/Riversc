@@ -28,11 +28,15 @@ PY
   exit 1
 fi
 W=0; [ "$(uname -m)" = x86_64 ] && W=22 # the older Macs are much slower
-shot 2-home home $((10+W))
-shot 4-ride ride $((10+W))
-shot 8-temple temple $((12+W))
-shot 3-world world $((12+W))
-shot 5-cave cave $((12+W))
-shot 6-night night $((12+W))
-shot 7-map map $((12+W))
-shot 1-title title 8
+shot 02-home home $((10+W))
+shot 03-world world $((12+W))
+shot 04-village village $((12+W))
+shot 05-fight fight $((9+W))
+shot 06-boss boss $((9+W))
+shot 07-temple temple $((9+W))
+shot 08-train train $((12+W))
+shot 09-snow snow $((12+W))
+shot 10-isle isle $((12+W))
+shot 11-night night $((12+W))
+shot 12-map map $((12+W))
+shot 01-title title 8

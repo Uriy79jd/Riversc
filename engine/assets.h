@@ -4,7 +4,7 @@ struct Mesh { str name; Buf vb = 0, ib = 0; u32 count = 0; V3 c; f32 r = 0; };
 struct PInst { i32 mesh; i32 flags; i32 tex; M4 m; V3 tint; f32 id; };
 struct Col { f32 x, z, r, top, lip; i32 flags; f32 k = 0; i32 ref = -1; void* chunk = nullptr; bool off = false; }; enum { C_SOFT = 1, C_CRATE = 2, C_DOOR = 4, C_CAP = 8, C_ROLL = 16 };
 struct Light { V3 p; f32 r; V3 c; i32 k; }; // k: 0 outdoors 1 indoors 2 both, +4 follows daylight
-enum MarkKind { K_MURAL = 1, K_GRAN, K_SHELF, K_BED, K_PLANTS, K_SPRING, K_BELL, K_LAMP, K_HEART, K_BELLDOOR, K_CAP, K_SOCK, K_FOLK, K_KEEP, K_MOUTH, K_GATE, K_WAY, K_SPAWN, K_POND, K_WAKE, K_CANDLE, K_SHELFSPOT, K_WISP, K_STOVE, K_HOMEDOOR, K_CHEST, K_BRAZIER };
+enum MarkKind { K_MURAL = 1, K_GRAN, K_SHELF, K_BED, K_PLANTS, K_SPRING, K_BELL, K_LAMP, K_HEART, K_BELLDOOR, K_CAP, K_SOCK, K_FOLK, K_KEEP, K_MOUTH, K_GATE, K_WAY, K_SPAWN, K_POND, K_WAKE, K_CANDLE, K_SHELFSPOT, K_WISP, K_STOVE, K_HOMEDOOR, K_CHEST, K_BRAZIER, K_FOE, K_STOP, K_TOP, K_VERSE };
 struct Mark { i32 k, i; V3 p; f32 r; V3 e; f32 a; }; struct CrateDef { V3 p; f32 yaw; i32 diary, f, n; }; struct CutDef { V3 a, b; f32 r, h; };
 struct DenShape { struct N { f32 x, z, r, y, h; }; struct L { i32 a, b; f32 r, h; }; struct P { f32 x, z, r, d, s; }; vec<N> nodes; vec<L> links; vec<P> pits; f32 rough = 0, skin = 0, camD = 5; bool on = false; f32 floor(f32 x, f32 z) const; f32 wall(f32 x, f32 y, f32 z) const; };
 struct Box { f32 x, z, y0, y1, hx, hz, a, slope, ox, oz; f32 c = 1, s = 0; f32 r = 0; }; // something with flat sides you can stand on

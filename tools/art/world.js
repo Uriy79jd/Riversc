@@ -8,7 +8,7 @@ const ENV = {
   deep: { shadeI: [.44, .48, .66], fogI: [.11, .19, .33], fogKI: .0075, bloom: 1.3, hatch: .75 }
 };
 const HEARTS = [{ n: "Heart of Rain", c: hex(0x6ff0d0) }, { n: "Heart of Light", c: hex(0xffd070) }, { n: "Heart of Sleep", c: hex(0xc8a0ff) }];
-const SPOT = { home: [0, 0], caves: [{ n: "Whisper Cave", p: [-60, -50], a: .86 }, { n: "Glass Hollow", p: [54, -58], a: -.72 }, { n: "Lamp Roots", p: [-46, 72], a: 2.62 }], gate: { p: [88, 62], a: -1.85 } };
+const SPOT = { home: [0, 0], caves: [{ n: "Whisper Cave", p: [-135, 128], a: 2.33 }, { n: "Glass Hollow", p: [150, -205], a: -.63 }, { n: "Lamp Roots", p: [200, 95], a: -2.02 }], gate: { p: [88, 62], a: -1.85 } };
 const RIVER = [[-118, -26], [-92, -12], [-66, -10], [-44, 10], [-20, 22], [6, 17], [28, 24], [46, 42], [66, 46], [84, 58], [96, 66]];
 
 class Scene {
