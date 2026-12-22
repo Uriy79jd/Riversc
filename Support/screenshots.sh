@@ -2,7 +2,7 @@
 # Runs the real app in a simulator, sideways, and photographs a few places.
 set -eo pipefail
 xcodebuild -project Rivers.xcodeproj -scheme Rivers -configuration Debug -sdk iphonesimulator \
-  -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim ARCHS=arm64 build 2>&1 | grep -E "error:|BUILD"
+  -destination 'generic/platform=iOS Simulator' -derivedDataPath build-sim ARCHS=$(uname -m) build 2>&1 | grep -E "error:|BUILD"
 ID=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=json.load(sys.stdin)['devices']
