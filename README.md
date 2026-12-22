@@ -13,7 +13,7 @@ A hand-drawn open-world game about two small aliens on a red planet, built on it
 | `game/` | The game: land, characters, play, story, interface. The same on every platform |
 | `platform/ios/` | The iPhone shell: window, touch, controllers, vibration, sound output |
 | `data/rivers.pak` | Models, caves, paintings and letters, made by `tools/bake.py` |
-| `tests/` | Plays the real game without a screen and takes pictures (`tests/build.sh`, Linux with Mesa) |
+| `tests/` | Plays the real game without a screen and takes pictures (`tests/build.sh`, Linux with Mesa). `tests/bot.h` is a robot that plays the story, solves the temples and fights the bosses with the real controls |
 
 To bring it to another platform: write a shell like `platform/ios/main.mm` that opens a window, passes in touches or buttons, and calls `Game::tick`.
 
