@@ -4,3 +4,7 @@ build.log
 Payload/
 *.ipa
 *.xcodeproj
+build-sim/
+shots/
+sim.log
+Support/Till-Info.plist

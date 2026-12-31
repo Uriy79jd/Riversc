@@ -39,7 +39,7 @@ struct FinishSheet: View {
             guard let goal else { return }
             let drawer = counter.drawer
             let found = await Task.detached { Money.pull(goal, from: drawer) }.value
-            if !Task.isCancelled { take = found }
+            if !Task.isCancelled { withAnimation(.bouncy(duration: 0.4)) { take = found } }
         }
     }
 
@@ -55,8 +55,14 @@ struct FinishSheet: View {
             Text(Money.text(total)).font(.till(48, .heavy)).lineLimit(1).minimumScaleFactor(0.5)
             if let expected = counter.expected {
                 let gap = total - expected
-                Text(gap == 0 ? "Matches exactly" : "\(Money.text(abs(gap))) \(gap > 0 ? "over" : "short")")
-                    .font(.till(22, .heavy))
+                HStack(spacing: 8) {
+                    if gap == 0 {
+                        Image(systemName: "checkmark.circle.fill").symbolEffect(.bounce, options: .nonRepeating)
+                    }
+                    Text(gap == 0 ? "Matches exactly" : "\(Money.text(abs(gap))) \(gap > 0 ? "over" : "short")")
+                        .contentTransition(.numericText())
+                }
+                .font(.till(22, .heavy))
                 Text("It should be \(Money.text(expected)).").font(.till(15))
                 if gap != 0 {
                     Text("Before you worry, recount the pile you're least sure of.").font(.till(15, .medium))
@@ -66,6 +72,7 @@ struct FinishSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background((counter.expected ?? total) == total ? Color.note : Color.copper, in: RoundedRectangle(cornerRadius: 20))
+        .animation(.bouncy(duration: 0.4), value: counter.expected)
     }
 
     private var amounts: some View {
@@ -136,8 +143,8 @@ struct FinishSheet: View {
         return VStack(spacing: 0) {
             ForEach(reversed ? Array(list.reversed()) : list) { p in
                 HStack(spacing: 12) {
-                    PieceArt(piece: p).frame(width: 78)
-                    Text("\(drawer[p])").font(.till(20, .heavy))
+                    PieceArt(piece: p, size: 38).frame(width: 72, height: 42)
+                    Text(verbatim: "\(drawer[p])").font(.till(20, .heavy))
                     Text(p.plural).font(.till(16))
                     Spacer()
                     Text(Money.text(drawer[p] * p.cents)).font(.till(17, .bold))

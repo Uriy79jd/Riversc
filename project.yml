@@ -1,7 +1,7 @@
 name: Till
 options:
   bundleIdPrefix: com.camren
-  deploymentTarget: { iOS: "18.0" }
+  deploymentTarget: { iOS: "26.0" }
   createIntermediateGroups: true
 settings:
   base:

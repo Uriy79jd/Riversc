@@ -40,3 +40,11 @@ jobs:
         run: |
           gh release view latest >/dev/null 2>&1 || gh release create latest --title "Till, latest build" --notes "Download Till.ipa below."
           gh release upload latest Till.ipa --clobber
+      - name: Pictures of the app
+        continue-on-error: true
+        run: |
+          bash Support/pictures.sh
+          cd shots
+          git init -q -b pictures && git add .
+          git -c user.name=github-actions -c user.email=actions@users.noreply.github.com commit -qm "Pictures of ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pictures
