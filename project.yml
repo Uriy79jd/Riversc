@@ -1,0 +1,34 @@
+name: Till
+options:
+  bundleIdPrefix: com.camren
+  deploymentTarget: { iOS: "18.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+targets:
+  Till:
+    type: application
+    platform: iOS
+    sources: [Till]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.camren.till
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Support/Till-Info.plist
+      properties:
+        CFBundleDisplayName: Till
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Launch }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        CADisableMinimumFrameDurationOnPhone: true
+        ITSAppUsesNonExemptEncryption: false
+schemes:
+  Till:
+    build: { targets: { Till: all } }
+    run: { config: Debug }
