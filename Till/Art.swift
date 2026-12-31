@@ -86,8 +86,9 @@ struct CoinArt: View {
                 lineWidth: d * 0.055)
             Circle().inset(by: d * 0.1)
                 .stroke(t.dark.opacity(0.35), style: StrokeStyle(lineWidth: d * 0.022, lineCap: .round, dash: [0.1, d * 0.055]))
-            Circle().inset(by: d * 0.15)
+            Circle()
                 .fill(LinearGradient(colors: [t.mid.opacity(0.35), t.light.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .frame(width: d * 0.7, height: d * 0.7)
             Text(piece.face).font(.till(d * 0.34, .heavy)).foregroundStyle(t.dark)
                 .shadow(color: Color.white.opacity(0.7), radius: 0, y: d * 0.015)
         }
@@ -185,12 +186,12 @@ struct PileArt: View {
                 PieceArt(piece: piece, size: size)
                     .brightness(-0.05 * Double(i + 1))
                     .rotationEffect(.degrees(piece.kind == .coin ? 0 : (i.isMultiple(of: 2) ? 3 : -3)))
-                    .offset(x: i.isMultiple(of: 2) ? 1.5 : -1.5, y: CGFloat(i + 1) * size * 0.075)
+                    .offset(x: i.isMultiple(of: 2) ? 1.5 : -1.5, y: CGFloat(i + 1) * size * 0.055)
                     .transition(still ? .opacity : .offset(y: -34).combined(with: .opacity))
             }
             PieceArt(piece: piece, size: size)
         }
-        .offset(y: -CGFloat(layers) * size * 0.0375)
+        .offset(y: -CGFloat(layers) * size * 0.0275)
         .animation(still ? nil : .bouncy(duration: 0.35, extraBounce: 0.12), value: layers)
         .keyframeAnimator(initialValue: Hop(), trigger: still ? 0 : count) { view, hop in
             view.scaleEffect(hop.scale).rotationEffect(.degrees(hop.tilt)).offset(y: hop.y)

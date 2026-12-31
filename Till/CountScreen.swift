@@ -115,7 +115,7 @@ struct CountScreen: View {
             let across = list.count == 5 || list.count == 6 ? 3 : 4
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: across), spacing: 8) {
                 ForEach(list) { p in
-                    Slot(piece: p, count: counter.drawer[p], on: counter.piece == p, art: across == 4 && kind == .bill ? 40 : 47, ring: glass) {
+                    Slot(piece: p, count: counter.drawer[p], on: counter.piece == p, art: across == 4 && kind == .bill ? 40 : kind == .coin ? 43 : 47, ring: glass) {
                         Haptic.tap()
                         counter.select(p)
                     }
